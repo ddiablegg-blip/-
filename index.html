@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>바이브코딩 일지: AI와 함께한 웹 PPT 제작기</title>
+
+  <!-- Reveal.js CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&family=JetBrains+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════════════
+       §0. CSS 토큰 & 컬러 시스템
+    ═══════════════════════════════════════════════════ */
+    :root {
+      --bg-deep:   #080b12;
+      --bg-card:   #111520;
+      --bg-glass:  rgba(255,255,255,0.04);
+      --border:    rgba(255,255,255,0.08);
+
+      --c-cyan:    #00e5ff;
+      --c-amber:   #ffab00;
+      --c-red:     #ff1744;
+      --c-green:   #69ff47;
+      --c-purple:  #d500f9;
+      --c-blue:    #2979ff;
+      --c-teal:    #1de9b6;
+      --c-orange:  #ff6d00;
+
+      /* 슬라이드 섹션의 data-accent 속성으로 스위칭 */
+      --accent: var(--c-cyan);
+
+      --font-h: 'Bebas Neue', sans-serif;
+      --font-b: 'Noto Sans KR', sans-serif;
+      --font-m: 'JetBrains Mono', monospace;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       §1. 전역 Reveal 오버라이드
+    ═══════════════════════════════════════════════════ */
+    .reveal { font-family: var(--font-b); background: var(--bg-deep); }
+    .reveal .slides { text-align: left; }
+    .reveal section {
+      display: flex !important;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+      padding: 0 64px;
+      box-sizing: border-box;
+    }
+    /* 어센트 속성 스위칭 */
+    [data-accent="cyan"]   { --accent: var(--c-cyan);   }
+    [data-accent="amber"]  { --accent: var(--c-amber);  }
+    [data-accent="red"]    { --accent: var(--c-red);    }
+    [data-accent="green"]  { --accent: var(--c-green);  }
+    [data-accent="purple"] { --accent: var(--c-purple); }
+    [data-accent="blue"]   { --accent: var(--c-blue);   }
+    [data-accent="teal"]   { --accent: var(--c-teal);   }
+    [data-accent="orange"] { --accent: var(--c-orange); }
+
+    /* ═══════════════════════════════════════════════════
+       §2. 배경 오버레이 (빛 효과)
+    ═══════════════════════════════════════════════════ */
+    .bg-glow {
+      position: absolute; inset: 0;
+      pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 5% 95%, rgba(0,229,255,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 55% 45% at 95% 5%, rgba(213,0,249,0.06) 0%, transparent 55%);
+    }
+    .sc { position: relative; z-index: 1; width: 100%; }
+
+    /* ═══════════════════════════════════════════════════
+       §3. 공통 타이포그래피
+    ═══════════════════════════════════════════════════ */
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: var(--font-h);
+      letter-spacing: 0.04em;
+      text-transform: none;
+      color: #fff; margin: 0 0 10px;
+    }
+    .reveal h1 { font-size: clamp(2.6rem,5vw,4.4rem); line-height:1.05; }
+    .reveal h2 { font-size: clamp(1.7rem,3vw,2.8rem); }
+    .reveal h3 { font-size: clamp(1rem,1.8vw,1.4rem); color: var(--accent); }
+    .reveal p, .reveal li {
+      font-size: clamp(0.82rem,1.3vw,1.05rem);
+      line-height: 1.78;
+      color: rgba(255,255,255,0.82);
+      margin: 0 0 6px;
+    }
+    .reveal ul { list-style: none; padding: 0; margin: 0; }
+    .reveal ul li::before { content: '→ '; color: var(--accent); }
+
+    .aline {
+      display: inline-block;
+      width: 48px; height: 3px;
+      background: var(--accent);
+      margin-bottom: 16px;
+      border-radius: 2px;
+    }
+    .at { color: var(--accent); }
+    .slabel {
+      font-family: var(--font-m);
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      color: rgba(255,255,255,0.22);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       §4. 공통 카드 컴포넌트
+          color-mix() + var(--accent) 단일 클래스 제어
+    ═══════════════════════════════════════════════════ */
+    .card {
+      background: color-mix(in srgb, var(--accent) 6%, var(--bg-card));
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      border-radius: 10px;
+      padding: 20px 22px;
+      /* GPU 최적화: all 대신 변경 속성만 명시 */
+      transition: transform .25s, box-shadow .25s;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .ci { font-size: 1.7rem; margin-bottom: 6px; }
+    .ct {
+      font-family: var(--font-h);
+      font-size: 1.15rem;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .cb { font-size: 0.84rem; color: rgba(255,255,255,0.68); line-height:1.55; }
+
+    /* ═══════════════════════════════════════════════════
+       §5. 반응형 카드 그리드 (정상 슬라이드 전용)
+          minmax 기반 → 4K~모바일 모두 대응
+    ═══════════════════════════════════════════════════ */
+    .cgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px; width: 100%;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       §6. 배지
+    ═══════════════════════════════════════════════════ */
+    .badge {
+      display: inline-block;
+      font-family: var(--font-m); font-size: 0.7rem;
+      padding: 3px 10px; border-radius: 4px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+      letter-spacing: 0.06em; margin: 2px 3px 2px 0;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       §7. 타임라인 (Slide 7)
+    ═══════════════════════════════════════════════════ */
+    .tl {
+      border-left: 2px solid color-mix(in srgb, var(--c-amber) 45%, transparent);
+      padding-left: 24px; margin-left: 14px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .tl-item { position: relative; }
+    .tl-item::before {
+      content: '';
+      position: absolute; left: -30px; top: 6px;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--c-amber);
+      box-shadow: 0 0 10px var(--c-amber);
+    }
+    .tl-h { font-family: var(--font-m); font-size: 0.85rem; color: var(--c-amber); margin-bottom: 3px; }
+    .tl-b { font-size: 0.88rem; color: rgba(255,255,255,0.72); }
+    .tl-tag {
+      display: inline-block;
+      font-family: var(--font-m); font-size: 0.68rem;
+      padding: 2px 8px; border-radius: 3px;
+      background: rgba(255,171,0,0.15); color: var(--c-amber);
+      border: 1px solid rgba(255,171,0,0.35);
+      margin-right: 6px;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       §8. 개선점 리스트 (Slide 8)
+    ═══════════════════════════════════════════════════ */
+    .glist { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+    .gitem {
+      display: flex; align-items: flex-start; gap: 14px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 12px 18px;
+    }
+    .gnum {
+      font-family: var(--font-h); font-size: 1.7rem;
+      color: var(--accent); min-width: 28px; line-height: 1;
+    }
+    .gtxt { font-size: 0.88rem; color: rgba(255,255,255,0.82); line-height: 1.6; }
+    .gtxt strong { color: var(--accent); }
+
+    /* ═══════════════════════════════════════════════════
+       §9. 인용 블록 (Slide 9)
+    ═══════════════════════════════════════════════════ */
+    .qblock {
+      border-left: 4px solid var(--accent);
+      padding: 18px 26px;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+    }
+    .qblock p {
+      font-size: clamp(0.95rem, 1.7vw, 1.25rem);
+      font-style: italic;
+      color: rgba(255,255,255,0.92);
+      line-height: 1.75; margin: 0;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       §10. Slide 1 타이틀 전용
+    ═══════════════════════════════════════════════════ */
+    .title-kicker {
+      font-family: var(--font-m);
+      font-size: 0.78rem; letter-spacing: 0.2em;
+      color: var(--c-cyan); text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .title-grad {
+      font-family: var(--font-h);
+      font-size: clamp(3rem,6.5vw,5.8rem);
+      line-height: 1;
+      background: linear-gradient(130deg, #fff 25%, var(--c-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+    .title-sub {
+      font-size: clamp(0.88rem,1.4vw,1.1rem);
+      color: rgba(255,255,255,0.52);
+      max-width: 540px; margin: 0 auto 26px;
+      line-height: 1.75;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       ██ BUG SLIDE 4 ██  화면 잘림 버그 연출
+       버그 트릭:
+         ① 4열 고정(minmax 없음) → 좁은 창에서 우측 카드 잘림
+         ② min-height: 350px → 1행만으로도 절반 이상 소비
+         ③ 3행 × 350px = 1050px > 슬라이드 720px → 전체화면에서도 확정 overflow
+         ④ 카드 내 텍스트 과밀 → 카드 안에서도 글자 잘림
+    ═══════════════════════════════════════════════════ */
+    @keyframes blink { 50% { opacity:0; } }
+    .bug-label {
+      font-family: var(--font-m); font-size: 0.7rem;
+      background: #ff1744; color: #fff;
+      padding: 3px 10px; border-radius: 4px;
+      display: inline-block; margin-bottom: 8px;
+      animation: blink 0.9s step-end infinite;
+    }
+    /* ★ 버그: 4열 고정, minmax 없음 */
+    .bug4-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px; width: 100%;
+    }
+    .bug4-card {
+      background: #0f1520;
+      border: 1px solid rgba(255,23,68,0.4);
+      border-radius: 7px;
+      padding: 14px 12px;
+      /* ★ 버그: 350px → 3행이면 1050px+헤더 > 720px 슬라이드 높이 확정 초과 */
+      min-height: 350px;
+      /* overflow:hidden → 카드 안에서도 텍스트 잘림 */
+      overflow: hidden;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .bug4-num {
+      font-family: var(--font-h);
+      font-size: 2.8rem; color: #ff1744; line-height: 1;
+    }
+    .bug4-title {
+      font-size: 0.82rem; color: #ff8a80;
+      font-weight: 700; letter-spacing: 0.05em;
+    }
+    .bug4-body {
+      font-size: 0.72rem; color: rgba(255,255,255,0.55);
+      line-height: 1.55; margin-top: 4px;
+    }
+    /* 잘림 경고 라인 — 카드 하단부에 red 경계 */
+    .bug4-clip-warn {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255,23,68,0.5);
+      font-family: var(--font-m);
+      font-size: 0.6rem; color: rgba(255,23,68,0.6);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       ██ BUG SLIDE 6 ██  애니메이션 중첩 연출
+       버그 트릭:
+         ① fragment grow → CSS transform-origin:center 기본값 이용
+            scale(2.8) → 원소 기호가 박스 전체를 덮음
+         ② 원소 이름·번호·설명 모두 absolute, 좌표가 기호 중심에 몰림
+            → 클릭 시 텍스트 3겹 중첩으로 판독 불가
+         ③ z-index 역전(번호 z:10 > 이름 z:5 > 기호 z:1)
+            → 작은 텍스트가 큰 기호 위에 올라타는 혼돈
+         ④ overflow:hidden → scale된 기호 상하단 잘림
+    ═══════════════════════════════════════════════════ */
+    /* 슬라이드 전체 너비를 사용하는 단일 큰 박스 */
+    .bug6-arena {
+      width: 100%;
+      /* ★ 높이를 크게: 슬라이드 여유 공간 최대 활용 */
+      height: 420px;
+      background: #0a0d14;
+      border: 1px solid rgba(213,0,249,0.35);
+      border-radius: 10px;
+      position: relative;
+      /* ★ 버그: overflow:hidden → grow된 기호 경계 잘림 */
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    /* 원소 기호: fragment grow 적용 대상
+       transform-origin 중앙 → scale 시 사방으로 팽창 */
+    .b6-sym {
+      font-family: var(--font-h);
+      font-size: 5rem; color: var(--c-purple);
+      position: absolute;
+      /* 박스 중앙 */
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      /* ★ 버그: z-index 가장 낮음 → 나중에 grow로 커져도 다른 텍스트가 위에 올라탐 */
+      z-index: 1;
+      line-height: 1;
+      transform-origin: center center;
+    }
+    /* 원소 이름: 기호와 동일 좌표 → 완전 겹침 */
+    .b6-name {
+      font-family: var(--font-b);
+      font-size: 1.6rem; font-weight: 900;
+      color: #ffffff;
+      position: absolute;
+      /* ★ 버그: 기호와 거의 같은 top/left → 글자 겹침 */
+      top: 48%; left: 47%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      white-space: nowrap;
+      text-shadow: 0 0 12px rgba(213,0,249,1);
+    }
+    /* 원자번호: 이름 바로 위에 겹쳐 배치 */
+    .b6-num {
+      font-family: var(--font-m);
+      font-size: 2.4rem; color: #ff00ea;
+      position: absolute;
+      /* ★ 버그: top/left가 이름과 거의 같아 세 요소가 한 점에 몰림 */
+      top: 44%; left: 53%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      opacity: 0.85;
+    }
+    /* 설명 텍스트: fade-in-then-semi-out 대상
+       absolute + 중앙 좌표 → grow된 기호 위에 잔상 */
+    .b6-desc {
+      font-size: 1rem; color: rgba(213,0,249,0.9);
+      position: absolute;
+      top: 55%; left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      white-space: nowrap;
+      text-shadow: 0 0 6px rgba(213,0,249,0.8);
+    }
+    /* 배경 레이어: shrink 대상 — 작아지면서 다른 요소 밑에 깔림 */
+    .b6-bg-text {
+      font-family: var(--font-h);
+      font-size: 9rem; color: rgba(213,0,249,0.08);
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       Progress & Controls
+    ═══════════════════════════════════════════════════ */
+    .reveal .progress { color: var(--c-cyan); height: 3px; }
+    .reveal .controls { color: var(--c-cyan); }
+  </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ─────────────────────────────────────────────────────
+     SLIDE 1 · 제목
+     설계 의도: 그라디언트 타이틀 + kicker + 배지 3단 fragment
+───────────────────────────────────────────────────── -->
+<section data-transition="fade" data-accent="cyan" style="text-align:center; align-items:center;">
+  <div class="bg-glow"></div>
+  <div class="sc" style="display:flex;flex-direction:column;align-items:center;">
+    <p class="title-kicker fragment fade-in" data-fragment-index="0">🛠 개발자 성장 로그 · 2025</p>
+    <h1 class="title-grad">바이브코딩 일지</h1>
+    <p class="title-sub fragment fade-in" data-fragment-index="1">
+      AI와 함께 HTML 웹 PPT를 만들며<br>오류를 디버깅하고 성장한 기록
+    </p>
+    <div class="fragment fade-in" data-fragment-index="2">
+      <span class="badge">HTML</span>
+      <span class="badge">CSS</span>
+      <span class="badge">JavaScript</span>
+      <span class="badge">Reveal.js</span>
+      <span class="badge">Claude AI</span>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     SLIDE 2 · 주제 선정 동기 & 사전조사
+     설계 의도: 유튜브 링크 <a> 태그 필수 처리 + 기술 카드 그리드
+     fragment: (1) 동기 텍스트 → (2) 카드 그리드
+───────────────────────────────────────────────────── -->
+<section data-transition="slide" data-accent="blue">
+  <div class="bg-glow"></div>
+  <div class="sc">
+    <p class="slabel">02 · 주제 선정 동기 &amp; 사전조사</p>
+    <div class="aline"></div>
+    <h2>어쩌다 시작하게 됐을까?</h2>
+
+    <div class="fragment fade-in" data-fragment-index="0" style="margin:14px 0 18px;">
+      <p>
+        어느 날 우연히 유튜브 영상을 보았다.<br>
+        <a href="https://youtu.be/2kdo2ZLTG_E" target="_blank" rel="noopener"
+           style="color:var(--c-cyan);font-family:var(--font-m);font-size:0.82rem;">
+          🎬 https://youtu.be/2kdo2ZLTG_E
+        </a>
+      </p>
+      <p style="color:rgba(255,255,255,0.55);font-style:italic;">
+        "HTML, CSS, JS로 PPT를 만든다고?" — 흥미가 생겨 사전조사를 시작했다.
+      </p>
+    </div>
+
+    <div class="cgrid fragment fade-in" data-fragment-index="1">
+      <div class="card" data-accent="blue">
+        <div class="ci">🏗</div>
+        <div class="ct">HTML</div>
+        <div class="cb">웹페이지의 구조와 내용을 세우는 마크업 언어</div>
+      </div>
+      <div class="card" data-accent="purple">
+        <div class="ci">🎨</div>
+        <div class="ct">CSS</div>
+        <div class="cb">웹사이트에 디자인을 더하는 스타일 시트 언어</div>
+      </div>
+      <div class="card" data-accent="amber">
+        <div class="ci">⚡</div>
+        <div class="ct">JavaScript</div>
+        <div class="cb">웹페이지에 기능을 추가하는 스크립트 언어</div>
+      </div>
+      <div class="card" data-accent="teal">
+        <div class="ci">📦</div>
+        <div class="ct">Reveal.js</div>
+        <div class="cb">HTML 기반 프레젠테이션 오픈소스 프레임워크</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     SLIDE 3 · 1차 시도: 사칙연산 PPT
+     설계 의도: 1차 프롬프트 요약 + 결과물 특징 카드
+     fragment: (1) 프롬프트 박스 → (2) 특징 카드
+───────────────────────────────────────────────────── -->
+<section data-transition="convex" data-accent="green">
+  <div class="bg-glow"></div>
+  <div class="sc">
+    <p class="slabel">03 · 1차 시도</p>
+    <div class="aline"></div>
+    <h2>사칙연산 PPT <span class="at">뚝딱</span> 만들기</h2>
+
+    <div class="fragment fade-in" data-fragment-index="0"
+         style="background:var(--bg-glass);border:1px solid var(--border);border-radius:8px;padding:16px 22px;margin:14px 0;font-family:var(--font-m);font-size:0.8rem;color:rgba(255,255,255,0.7);line-height:1.8;">
+      <span style="color:var(--c-green);">1차 프롬프트 →</span>
+      Claude에게 Reveal.js로 사칙연산 PPT를 만들어 달라고 요청.<br>
+      Gemini로 프롬프트 구체화 →
+      <span style="color:var(--c-green);">MathJax · fragment · convex 전환 · 반응형</span> 요구사항 추가.
+    </div>
+
+    <div class="cgrid fragment fade-in" data-fragment-index="1">
+      <div class="card" data-accent="green">
+        <div class="ci">➕</div>
+        <div class="ct">덧셈 슬라이드</div>
+        <div class="cb">포인트 컬러 파랑, MathJax 수식 강조</div>
+      </div>
+      <div class="card" data-accent="red">
+        <div class="ci">➖</div>
+        <div class="ct">뺄셈 슬라이드</div>
+        <div class="cb">포인트 컬러 빨강, Fade-up 애니메이션</div>
+      </div>
+      <div class="card" data-accent="amber">
+        <div class="ci">✖</div>
+        <div class="ct">곱셈 슬라이드</div>
+        <div class="cb">fragment 순차 등장, Glow 효과</div>
+      </div>
+      <div class="card" data-accent="cyan">
+        <div class="ci">➗</div>
+        <div class="ct">나눗셈 슬라이드</div>
+        <div class="cb">퀴즈 슬라이드로 마무리</div>
+      </div>
+    </div>
+    <p style="margin-top:12px;font-size:0.82rem;color:rgba(255,255,255,0.45);">
+      결과물: <span style="font-family:var(--font-m);color:var(--c-green);">사칙연산_슬라이드.html</span> · Claude Sonnet 사용
+    </p>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     ██ SLIDE 4 ██  의도적 버그 슬라이드 1 — 화면 잘림(Overflow) 연출
+     버그 트릭:
+       ① 슬라이드 section 자체에 overflow:visible 강제 + justify-content:flex-start
+          → Reveal.js의 중앙 정렬 제어가 무력화되어 콘텐츠가 위에서부터 쌓임
+       ② 인라인 style="grid-template-columns: repeat(4, 1fr);" 로 4열 고정
+          → minmax 없음 → 창 좁히면 카드 폭 부족으로 우측 잘림
+       ③ 각 카드 min-height: 220px + 3행(총 12카드) → 슬라이드 높이 720px 초과 확정
+       ④ 마지막 행은 슬라이드 영역 완전히 이탈 → 스크롤 없이 보이지 않음
+───────────────────────────────────────────────────── -->
+<section data-transition="zoom" data-accent="red"
+         style="justify-content:flex-start; padding-top:20px; overflow:visible;">
+  <!--
+    ★ 버그 트릭 ①: justify-content:flex-start → Reveal 중앙 정렬 무력화
+       콘텐츠가 상단부터 쌓여 하단으로 overflow 확정
+  -->
+  <div class="bg-glow"></div>
+  <div class="sc">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+      <p class="slabel" style="margin:0;">04 · 1차 시도 결과물 분석 — 버그 연출</p>
+      <span class="bug-label">⚠ BUG DEMO · OVERFLOW</span>
+    </div>
+    <div class="aline" style="background:var(--c-red);margin-bottom:6px;"></div>
+    <h2 style="margin-bottom:4px;">화면 잘림 <span style="color:var(--c-red);">Overflow</span> 현상</h2>
+    <p style="margin-bottom:8px;font-size:0.76rem;color:rgba(255,255,255,0.4);font-family:var(--font-m);">
+      ★ bug: <span style="color:#ff1744;">grid-template-columns: repeat(4, 1fr)</span> 인라인 강제
+      + <span style="color:#ff1744;">min-height: 350px</span> × 2행 → 슬라이드 720px 확정 초과
+    </p>
+
+    <!--
+      ★ 버그 트릭 ②③: 4열 고정 인라인 + min-height:350px
+         → 1행(350px) + 헤더(~130px) = 480px, 2행까지 쌓으면 830px > 720px
+         → 2행 카드들이 슬라이드 하단을 완전히 이탈
+         ★ 버그 트릭 ④: 카드에 overflow:hidden → 카드 내부 텍스트도 하단에서 잘림
+    -->
+    <div class="bug4-grid" style="grid-template-columns: repeat(4, 1fr);">
+      <div class="bug4-card">
+        <div class="bug4-num">+</div>
+        <div class="bug4-title">덧셈 연습문제</div>
+        <div class="bug4-body">
+          문제 1: 1 + 1 = ?<br>
+          문제 2: 23 + 47 = ?<br>
+          문제 3: 189 + 364 = ?<br>
+          문제 4: 1,024 + 3,891 = ?<br>
+          문제 5: 99,999 + 1 = ?<br><br>
+          <strong style="color:#ff8a80;">풀이 방법</strong><br>
+          일의 자리부터 차례로 더하고<br>
+          받아올림(carry)에 주의.<br><br>
+          예: 189 + 364<br>
+          9+4=13 → 3 올림1<br>
+          8+6+1=15 → 5 올림1<br>
+          1+3+1=5<br>
+          ∴ 정답: 553<br><br>
+          ← 이 아래는 잘림 →
+        </div>
+        <div class="bug4-clip-warn">↑ 카드 내부도 overflow:hidden</div>
+      </div>
+
+      <div class="bug4-card">
+        <div class="bug4-num">−</div>
+        <div class="bug4-title">뺄셈 연습문제</div>
+        <div class="bug4-body">
+          문제 1: 10 − 3 = ?<br>
+          문제 2: 100 − 58 = ?<br>
+          문제 3: 1,000 − 247 = ?<br>
+          문제 4: 10,000 − 3,456 = ?<br>
+          문제 5: 100,000 − 99,999 = ?<br><br>
+          <strong style="color:#ff8a80;">풀이 방법</strong><br>
+          받아내림(borrow)을 활용.<br>
+          윗 자리에서 10을 빌려<br>
+          현재 자리를 계산.<br><br>
+          예: 1,000 − 247<br>
+          0−7 불가 → 빌림 반복<br>
+          ∴ 정답: 753<br>
+          검산: 247+753=1000 ✓<br><br>
+          ← 이 아래는 잘림 →
+        </div>
+        <div class="bug4-clip-warn">↑ 카드 내부도 overflow:hidden</div>
+      </div>
+
+      <div class="bug4-card">
+        <div class="bug4-num">×</div>
+        <div class="bug4-title">곱셈 연습문제</div>
+        <div class="bug4-body">
+          문제 1: 15 × 24 = ?<br>
+          문제 2: 123 × 45 = ?<br>
+          문제 3: 999 × 999 = ?<br>
+          문제 4: 1,234 × 567 = ?<br><br>
+          <strong style="color:#ff8a80;">분배법칙 활용</strong><br>
+          15×24 = 15×20 + 15×4<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 300 + 60 = 360<br><br>
+          세로식 계산:<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1 2 3<br>
+          &nbsp;&nbsp;× &nbsp;&nbsp;&nbsp;4 5<br>
+          &nbsp;&nbsp;————<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;6 1 5 (×5)<br>
+          + 4 9 2 0 (×40)<br>
+          = 5,535<br><br>
+          ← 이 아래는 잘림 →
+        </div>
+        <div class="bug4-clip-warn">↑ 카드 내부도 overflow:hidden</div>
+      </div>
+
+      <div class="bug4-card">
+        <div class="bug4-num">÷</div>
+        <div class="bug4-title">나눗셈 / 분수</div>
+        <div class="bug4-body">
+          문제 1: 100 ÷ 4 = ?<br>
+          문제 2: 256 ÷ 16 = ?<br>
+          문제 3: 1,728 ÷ 12 = ?<br><br>
+          <strong style="color:#ff8a80;">분수 응용</strong><br>
+          3/4 + 1/6 = ?<br>
+          공통분모: 12<br>
+          = 9/12 + 2/12 = 11/12<br><br>
+          복합 분수:<br>
+          (2/3) ÷ (4/9)<br>
+          = (2/3) × (9/4)<br>
+          = 18/12 = 3/2<br>
+          = 1과 1/2<br><br>
+          ← 이 아래는 잘림 →
+        </div>
+        <div class="bug4-clip-warn">↑ 카드 내부도 overflow:hidden</div>
+      </div>
+    </div>
+
+    <!--
+      ★ 2행: 이 시점에서 1행(350px)+헤더(130px) = 480px 소비
+         2행 카드(350px)를 더하면 830px → 슬라이드 720px 완전 이탈
+         전체화면에서도 이 행은 화면 밖!
+    -->
+    <div class="bug4-grid" style="grid-template-columns: repeat(4, 1fr); margin-top:8px;">
+      <div class="bug4-card">
+        <div class="bug4-num" style="font-size:2rem;">혼합</div>
+        <div class="bug4-title">혼합 계산</div>
+        <div class="bug4-body">
+          (3 + 5) × 4 − 2 = ?<br>
+          10 ÷ 2 + 3 × 4 = ?<br>
+          100 − (25×3 + 7) = ?<br><br>
+          규칙: 괄호 → 곱·나 → 덧·뺄<br><br>
+          이 카드는 전체화면에서도<br>
+          슬라이드 영역 밖입니다.
+        </div>
+      </div>
+      <div class="bug4-card">
+        <div class="bug4-num" style="font-size:2rem;">소수</div>
+        <div class="bug4-title">소수 계산</div>
+        <div class="bug4-body">
+          3.14 × 2 = ?<br>
+          0.75 + 1.5 = ?<br>
+          12.6 ÷ 0.3 = ?<br><br>
+          소수점 위치 주의!<br><br>
+          이 카드도 잘려서<br>
+          보이지 않습니다.
+        </div>
+      </div>
+      <div class="bug4-card" style="border-color:#ff1744;border-width:2px;">
+        <div class="bug4-num">↓↓</div>
+        <div class="bug4-title" style="color:#ff1744;">경계 이탈!</div>
+        <div class="bug4-body" style="color:rgba(255,80,80,0.9);">
+          min-height: 350px × 2행<br>
+          + 헤더 영역<br>
+          = 830px<br><br>
+          슬라이드 높이: 720px<br><br>
+          → 110px 이상 overflow!<br>
+          전체화면에서도 잘림.
+        </div>
+      </div>
+      <div class="bug4-card" style="border-color:#ff1744;border-width:2px;">
+        <div class="bug4-num">!!</div>
+        <div class="bug4-title" style="color:#ff1744;">OVERFLOW</div>
+        <div class="bug4-body" style="color:rgba(255,80,80,0.9);">
+          ❌ 버그 코드:<br>
+          repeat(4, 1fr)<br><br>
+          ✅ 정상 코드:<br>
+          repeat(auto-fit,<br>
+          &nbsp;minmax(200px,1fr))<br><br>
+          창 축소 시 우측도 잘림!
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     SLIDE 5 · 2차 시도: 화학 주기율표 원소 PPT
+     설계 의도: 1차 피드백 반영, cube 전환 + 다양한 fragment 주문
+     fragment: (1) 피드백 요약 → (2) 주문 내용 카드
+───────────────────────────────────────────────────── -->
+<section data-transition="slide" data-accent="teal">
+  <div class="bg-glow"></div>
+  <div class="sc">
+    <p class="slabel">05 · 2차 시도</p>
+    <div class="aline"></div>
+    <h2>주기율표 원소 1~10번 <span class="at">도전!</span></h2>
+
+    <div class="fragment fade-in" data-fragment-index="0"
+         style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 16px;">
+      <span class="badge" style="--accent:var(--c-teal);">1차 피드백 반영</span>
+      <span class="badge" style="--accent:var(--c-teal);">16:9 비율</span>
+      <span class="badge" style="--accent:var(--c-teal);">반응형 그리드</span>
+      <span class="badge" style="--accent:var(--c-teal);">MathJax 부분 렌더링</span>
+    </div>
+
+    <div class="cgrid fragment fade-in" data-fragment-index="1">
+      <div class="card" data-accent="teal">
+        <div class="ci">🎲</div>
+        <div class="ct">Cube 전환 효과</div>
+        <div class="cb">3D 가상 공간 느낌의 내장 cube 효과 추가 주문</div>
+      </div>
+      <div class="card" data-accent="cyan">
+        <div class="ci">✨</div>
+        <div class="ct">다양한 Fragment</div>
+        <div class="cb">grow · shrink · highlight-blue · fade-in-then-semi-out 조합</div>
+      </div>
+      <div class="card" data-accent="blue">
+        <div class="ci">🗂</div>
+        <div class="ct">데이터 속성 설계</div>
+        <div class="cb">data-element="H" 방식으로 단일 클래스 색상 제어</div>
+      </div>
+    </div>
+    <p style="margin-top:14px;font-size:0.82rem;color:rgba(255,255,255,0.45);">
+      결과물: <span style="font-family:var(--font-m);color:var(--c-teal);">주기율표_원소1-10_슬라이드.html</span>
+    </p>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     ██ SLIDE 6 ██  의도적 버그 슬라이드 2 — 애니메이션 중첩 연출
+     버그 트릭:
+       ① 전체 너비 arena 박스(높이 420px) 하나에 모든 요소 absolute 배치
+       ② 원소 기호: fragment grow → Reveal.js가 scale(2) 적용
+          → 5rem 기호가 10rem으로 팽창, 박스 완전히 덮음
+       ③ 원소 이름: fragment shrink, top/left가 기호와 동일 좌표
+          → 두 요소가 한 점에서 겹쳐 뭉개짐
+       ④ 원자번호: z-index:10, 이름과 같은 좌표 → 위에 올라타 판독 불가
+       ⑤ 설명: fragment fade-in-then-semi-out + absolute 중앙
+          → 반투명 잔상이 기호·이름·번호 위에 떠 있어 3중 겹침
+       ⑥ overflow:hidden → scale된 기호의 상하단이 잘림
+───────────────────────────────────────────────────── -->
+<section data-transition="zoom" data-accent="purple">
+  <div class="bg-glow"></div>
+  <div class="sc">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+      <p class="slabel" style="margin:0;">06 · 2차 시도 결과물 분석 — 버그 연출</p>
+      <span class="bug-label">⚠ BUG DEMO · 중첩</span>
+    </div>
+    <div class="aline" style="background:var(--c-purple);margin-bottom:6px;"></div>
+    <h2 style="margin-bottom:4px;">애니메이션 <span style="color:var(--c-purple);">중첩(Overlap)</span> 현상</h2>
+    <p style="margin-bottom:8px;font-size:0.76rem;color:rgba(255,255,255,0.4);font-family:var(--font-m);">
+      스페이스바를 눌러보세요 →
+      <span style="color:var(--c-purple);">grow(×2.8배) · shrink · fade-in-then-semi-out</span>
+      남발로 원소 기호·이름·번호가 한 점에 뭉개집니다
+    </p>
+
+    <!--
+      ★ 버그 arena: 전체 너비, 높이 420px, overflow:hidden
+         모든 원소 요소를 absolute로 배치 → 자연스러운 흐름 없이 강제 좌표로 겹침
+    -->
+    <div class="bug6-arena">
+
+      <!-- ★ 배경 워터마크: shrink 대상 — 작아지면서 다른 요소 밑에 깔림 -->
+      <span class="b6-bg-text fragment shrink" data-fragment-index="3">
+        원소
+      </span>
+
+      <!--
+        ★ 원소 기호 "He": fragment grow
+           Reveal.js grow는 transform: scale(2) 적용
+           → 5rem 폰트가 10rem 수준으로 팽창, arena 완전히 덮음
+           z-index:1(최하위) → 이름·번호가 기호 위에 올라타는 역설적 z-index 구조
+      -->
+      <span class="b6-sym fragment grow" data-fragment-index="0">
+        He
+      </span>
+
+      <!--
+        ★ 원소 이름 "헬륨 Helium": fragment shrink
+           top:48% left:47% → 기호(top:50% left:50%)와 거의 동일 좌표
+           grow로 기호가 커진 상태에서 이름이 줄어들며 기호 한가운데로 흡수
+           z-index:5 → 기호 위, 번호 아래
+      -->
+      <span class="b6-name fragment shrink" data-fragment-index="1">
+        헬륨 Helium
+      </span>
+
+      <!--
+        ★ 원자번호 "2": z-index:10 (최상위)
+           top:44% left:53% → 이름과 기호가 겹친 자리에 번호도 올라탐
+           → 세 요소 모두 화면 중앙 한 점에 수렴, 판독 불가
+      -->
+      <span class="b6-num fragment fade-in" data-fragment-index="2">
+        2
+      </span>
+
+      <!--
+        ★ 설명 텍스트: fade-in-then-semi-out
+           position:absolute 중앙 → 반투명 잔상이 기호·이름·번호 3겹 위에 부유
+           → 4중 겹침으로 완전한 시각적 혼돈
+      -->
+      <span class="b6-desc fragment fade-in-then-semi-out" data-fragment-index="4">
+        비활성 기체 · 18족 · 원자량 4.003 · 무색 무취 · 끓는점 -268.9°C
+      </span>
+
+      <!--
+        ★ 추가 원소 Li: 기호 위치를 의도적으로 He와 동일 좌표로 설정
+           → 두 원소 기호가 한 자리에 겹쳐 어떤 원소인지 알 수 없음
+      -->
+      <span class="b6-sym fragment grow" data-fragment-index="5"
+            style="color:#9a00e0; top:52%; left:48%; font-size:4.5rem;">
+        Li
+      </span>
+      <span class="b6-name fragment shrink" data-fragment-index="6"
+            style="top:52%; left:52%; color:#cf6fff;">
+        리튬 Lithium
+      </span>
+      <span class="b6-num fragment fade-in" data-fragment-index="7"
+            style="top:46%; left:46%; color:#e040fb;">
+        3
+      </span>
+      <span class="b6-desc fragment fade-in-then-semi-out" data-fragment-index="8"
+            style="top:60%; color:rgba(154,0,224,0.85);">
+        알칼리 금속 · 1족 · 원자량 6.941 · 배터리 핵심 소재
+      </span>
+
+      <!--
+        ★ 번호만 남은 잔상: 가장 마지막 fragment
+           이전 요소들 모두 semi-out 반투명 → 잔상들이 켜켜이 쌓인 최종 혼돈 상태
+      -->
+      <span class="b6-num fragment fade-in" data-fragment-index="9"
+            style="top:50%; left:50%; font-size:5rem; color:rgba(213,0,249,0.25); z-index:0;">
+        ?
+      </span>
+
+    </div><!-- /bug6-arena -->
+
+    <p style="margin-top:8px;font-family:var(--font-m);font-size:0.7rem;color:rgba(255,255,255,0.3);line-height:1.8;">
+      원인:
+      <span style="color:#ff1744;">① grow 2배 팽창 → arena 초과</span> ·
+      <span style="color:#ff1744;">② 세 요소 동일 좌표 수렴</span> ·
+      <span style="color:#ff1744;">③ z-index 역전</span> ·
+      <span style="color:#ff1744;">④ fade-in-then-semi-out 잔상 4중 겹침</span>
+    </p>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     SLIDE 7 · 터닝 포인트: 샌드위치 프롬프트 구조 발견
+     설계 의도: 타임라인으로 발견 과정 서술
+     fragment: (1) 문제 인식 → (2) 샌드위치 구조 타임라인
+───────────────────────────────────────────────────── -->
+<section data-transition="slide" data-accent="amber">
+  <div class="bg-glow"></div>
+  <div class="sc">
+    <p class="slabel">07 · 터닝 포인트</p>
+    <div class="aline" style="background:var(--c-amber);"></div>
+    <h2>샌드위치 프롬프트의 <span style="color:var(--c-amber);">발견</span></h2>
+
+    <div class="fragment fade-in" data-fragment-index="0"
+         style="background:rgba(255,171,0,0.07);border:1px solid rgba(255,171,0,0.25);border-radius:8px;padding:12px 18px;margin:12px 0;font-size:0.88rem;color:rgba(255,255,255,0.72);">
+      제미나이에게 프롬프트를 구체화 하는 과정에서 새로운 사실을 발견했다 —
+      <strong style="color:var(--c-amber);">코드와 수정사항의 전후 순서</strong>가 바뀌면 AI의 답변 품질이 달라진다.
+    </div>
+
+    <div class="tl fragment fade-in" data-fragment-index="1">
+      <div class="tl-item">
+        <div class="tl-h">
+          <span class="tl-tag">방식 A</span> 코드 → 수정사항
+        </div>
+        <div class="tl-b">출력 형식은 잘 지키지만, 코드가 길어지면 윗부분을 망각할 위험이 있다.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-h">
+          <span class="tl-tag">방식 B</span> 수정사항 → 코드
+        </div>
+        <div class="tl-b">지시사항을 먼저 읽고 코드를 보므로 지시를 빠뜨리는 일이 적다. 단, 초장문 코드에선 불안.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-h">
+          <span class="tl-tag">✅ 정답</span> 샌드위치 구조
+        </div>
+        <div class="tl-b">
+          <strong style="color:var(--c-amber);">[역할 및 핵심 목표]</strong> →
+          <strong style="color:var(--c-amber);">[데이터 / 코드]</strong> →
+          <strong style="color:var(--c-amber);">[구체적 수정 규칙]</strong><br>
+          두 방식의 장점을 합친 최적 구조.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     SLIDE 8 · 추후 개선점 & 가이드라인
+     설계 의도: 일지에 기록된 4가지 핵심 개선점 카드
+     fragment: 리스트 아이템 순차 등장 (4단계)
+───────────────────────────────────────────────────── -->
+<section data-transition="slide" data-accent="teal">
+  <div class="bg-glow"></div>
+  <div class="sc">
+    <p class="slabel">08 · 추후 개선점 &amp; 가이드라인</p>
+    <div class="aline"></div>
+    <h2>다음엔 이렇게 <span class="at">잘</span> 만들자</h2>
+
+    <div class="glist" style="margin-top:14px;">
+      <div class="gitem fragment fade-in" data-fragment-index="0">
+        <div class="gnum">1</div>
+        <div class="gtxt">
+          <strong>Fragment 밀도 제한</strong> — 슬라이드당 2~4개 수준으로 의미 단위로 묶어 발표 흐름을 끊지 않는다.
+        </div>
+      </div>
+      <div class="gitem fragment fade-in" data-fragment-index="1">
+        <div class="gnum">2</div>
+        <div class="gtxt">
+          <strong>확대/축소(grow·shrink) 금지</strong> — 등장(fade-in)이나 강조색 변경(highlight-*)으로 대체한다.
+        </div>
+      </div>
+      <div class="gitem fragment fade-in" data-fragment-index="2">
+        <div class="gnum">3</div>
+        <div class="gtxt">
+          <strong>Reveal.js 기본 구조 존중</strong> — 커스텀 코드가 내장 라이프사이클을 망가뜨리지 않도록 한다.
+          <em style="color:rgba(255,255,255,0.4);font-size:0.8rem;">(에어컨 켠 채로 냉방 시스템 뜯지 않기)</em>
+        </div>
+      </div>
+      <div class="gitem fragment fade-in" data-fragment-index="3">
+        <div class="gnum">4</div>
+        <div class="gtxt">
+          <strong>무거운 3D 전환 기피</strong> — cube 같은 GPU 부하 전환 대신 slide · fade 위주 사용.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─────────────────────────────────────────────────────
+     SLIDE 9 · 마무리
+     설계 의도: 느낀점 인용 + 감사 인사 + 배지 요약
+     fragment: (1) 인용 블록 → (2) 배지 → (3) 인사
+───────────────────────────────────────────────────── -->
+<section data-transition="fade" data-accent="purple" style="text-align:center;align-items:center;">
+  <div class="bg-glow"></div>
+  <div class="sc" style="display:flex;flex-direction:column;align-items:center;">
+    <p class="slabel">09 · 마무리</p>
+    <div class="aline" style="background:var(--c-purple);"></div>
+    <h2>바이브코딩, 해보고 나서 든 <span style="color:var(--c-purple);">생각</span></h2>
+
+    <div class="qblock fragment fade-in" data-fragment-index="0" style="--accent:var(--c-purple);text-align:left;max-width:720px;margin:16px 0;">
+      <p>
+        "AI 시대에는 높은 작문 실력보다,<br>
+        <strong style="color:var(--c-purple);">글의 내용과 구조를 파악하는 능력</strong>이 더 중요하다."
+      </p>
+    </div>
+
+    <div class="fragment fade-in" data-fragment-index="1" style="margin:8px 0;">
+      <span class="badge" style="--accent:var(--c-purple);">프롬프트 엔지니어링</span>
+      <span class="badge" style="--accent:var(--c-purple);">샌드위치 구조</span>
+      <span class="badge" style="--accent:var(--c-purple);">디버깅 역량</span>
+      <span class="badge" style="--accent:var(--c-purple);">반응형 설계</span>
+    </div>
+
+    <p class="fragment fade-in" data-fragment-index="2" style="margin-top:22px;font-size:0.9rem;color:rgba(255,255,255,0.45);">
+      읽어주셔서 감사합니다 🙏<br>
+      <span style="font-family:var(--font-m);font-size:0.72rem;color:rgba(255,255,255,0.25);">
+        made with Claude AI · Reveal.js · HTML/CSS/JS
+      </span>
+    </p>
+  </div>
+</section>
+
+</div><!-- /slides -->
+</div><!-- /reveal -->
+
+<!-- ═══════════════════════════════════════════════════
+     Reveal.js 초기화
+     16:9 표준 해상도, 최적화된 설정
+═══════════════════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    // §1. 16:9 발표 표준 해상도
+    width: 1280,
+    height: 720,
+    margin: 0.12,       // 일지 권장값 반영
+
+    // §2. 전환 효과: 가벼운 내장 효과
+    transition: 'slide',
+    transitionSpeed: 'default',
+
+    // §3. 기능 설정
+    controls: true,
+    progress: true,
+    slideNumber: 'c/t',
+    hash: true,
+    keyboard: true,     // 스페이스바 포함 기본 키 활성화
+    overview: true,
+
+    // §4. 자원 최적화
+    autoPlayMedia: false,
+    preloadIframes: false,
+  });
+
+  /*
+   * §5. MathJax 부분 렌더링 최적화
+   *     슬라이드 전환 시 현재 슬라이드만 타겟팅 → 전체 재렌더링 방지
+   *     (일지 권장사항 반영)
+   */
+  Reveal.on('slidechanged', function(event) {
+    if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+      MathJax.typesetPromise([event.currentSlide]).catch(function(err) {
+        console.warn('MathJax typeset error:', err);
+      });
+    }
+  });
+</script>
+</body>
+</html>
